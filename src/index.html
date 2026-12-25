@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>남친사진기</title>
+<meta name="description" content="여자친구 사진과 영상을 보고 빛, 거리, 구도, 포즈에서 바꿀 것 하나를 알려 주는 촬영 가이드">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@mediapipe/; connect-src https://cdn.jsdelivr.net/npm/@mediapipe/ https://storage.googleapis.com/mediapipe-models/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src blob: data:; media-src blob:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<main id="home">
+  <div class="art" aria-hidden="true">
+    <svg viewBox="-305 0 1000 400" preserveAspectRatio="xMidYMid slice">
+      <rect x="-305" width="1000" height="400" fill="#8fc3ff"/><circle cx="306" cy="84" r="38" fill="#ffd93b"/>
+      <path d="M-305 250q160 40 305 12 70-34 150-14t240-22q160-30 305 10v164H-305z" fill="#2f66e8"/><path d="M-305 322q160-20 305-4 120-26 390-4 150 16 305-6v92H-305z" fill="#f6dfb8"/>
+      <g><path d="M171 140q-6-46 28-46t30 46q4 40-2 58h-54q-6-24-2-58z" fill="#4a2a22"/>
+      <path d="M190 160h18v26h-18z" fill="#f0b795"/><ellipse cx="199" cy="138" rx="19" ry="24" fill="#f7c8a8"/>
+      <path d="M179 134q6-24 22-24t19 24q-14-4-20-14-6 12-21 14z" fill="#4a2a22"/>
+      <path d="M192 149q7 6 14 0" fill="none" stroke="#b5473f" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M176 182q23-10 46 0l-4 46 26 84q-45 14-90 0l26-84z" fill="#ff6f91"/>
+      <path d="M177 186q-20 26-10 52M221 186q24 14 12-42" fill="none" stroke="#f7c8a8" stroke-width="9" stroke-linecap="round"/>
+      <path d="M190 316v48M209 316v48" stroke="#f7c8a8" stroke-width="10" stroke-linecap="round"/><path d="M181 368h14M205 368h14" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g>
+      <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M92 84V60h24M298 60h-24M92 356v24h24M308 356v24h-24"/></g>
+      <ellipse cx="199" cy="136" rx="34" ry="42" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 8"/>
+    </svg>
+    <p class="demo">지금이에요. 그대로 있어요</p>
+  </div>
+  <div class="intro">
+    <h1>남친사진기</h1>
+    <p>빛, 거리, 구도, 포즈를 보고 가장 먼저 바꿀 것 하나를 알려 드려요. 영상에서는 잘 나온 순간도 골라 드려요.</p>
+    <button id="pick" class="big">사진 올리기</button>
+    <button id="pickV" class="big">영상 올리기</button>
+    <button id="start" class="ghost">실시간 카메라 켜기</button>
+    <div id="load" hidden><div class="bar"><i id="bar"></i></div><span id="loadText">준비하는 중</span></div>
+    <p id="err" role="alert" hidden></p>
+    <p class="small">분석은 폰 안에서만 해요. 사진과 영상은 서버로 보내지 않아요.</p>
+  </div>
+</main>
+
+<main id="cam" hidden>
+  <div id="view">
+    <video id="video" playsinline muted autoplay></video><img id="still" alt="고른 사진" hidden>
+    <canvas id="over"></canvas>
+    <div id="tip" aria-live="polite"><b id="who"></b><span id="tipText">여자친구를 화면에 담아 주세요</span></div>
+    <div id="arrow" aria-hidden="true"></div><div id="flash"></div>
+  </div>
+  <div id="ctl">
+    <div class="row chips" id="shots" role="group" aria-label="어떤 사진"></div>
+    <div class="row main">
+      <button id="zoom" class="round" aria-label="배율">1x</button>
+      <button id="shutter" aria-label="찍기"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="46"/><circle class="p" id="ring" cx="50" cy="50" r="46" pathLength="100"/></svg><i id="score">0</i></button>
+      <button id="flip" class="round" aria-label="앞뒤 카메라 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 13a8 8 0 0 1-14 4l-2-2M20 4v5h-5M4 20v-5h5"/></svg></button>
+    </div>
+    <ul id="more" hidden></ul>
+    <div class="row chips">
+      <button id="next" hidden></button><button id="auto" aria-pressed="true">맞으면 자동 촬영</button><button id="classic" aria-pressed="true">옛 아이폰 색감</button><button id="exit">나가기</button>
+    </div>
+  </div>
+</main>
+
+<section id="result" hidden aria-label="찍은 사진">
+  <img id="best" alt="찍은 사진"><p id="why"></p><div id="thumbs"></div>
+  <div class="row"><button id="again" class="ghost">다시 찍기</button><button id="save" class="big">저장</button></div>
+  <p id="saveMsg" class="small" role="status"></p>
+</section>
+<input id="file" type="file" accept="image/*" hidden><input id="fileV" type="file" accept="video/*" hidden>
+<script type="module" src="app.js"></script>
+</body></html>

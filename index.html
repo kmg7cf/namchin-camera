@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>남친사진기</title>
+<meta name="description" content="여자친구 사진과 영상을 보고 빛, 거리, 구도, 포즈에서 바꿀 것 하나를 알려 주는 촬영 가이드">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@mediapipe/; connect-src https://cdn.jsdelivr.net/npm/@mediapipe/ https://storage.googleapis.com/mediapipe-models/; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src blob: data:; media-src blob:; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--blue:#1f4fd8;--pink:#ff6f91;--sun:#ffd93b;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--blue);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#home{min-height:100dvh;display:grid;grid-template-rows:minmax(220px,1fr) auto;max-width:1240px;margin:auto}
+.art{position:relative;overflow:hidden}.art svg{position:absolute;inset:0;width:100%;height:100%}
+.demo{position:absolute;top:16px;left:50%;translate:-50%;margin:0;background:var(--sun);color:#1b1b1b;font-weight:600;padding:8px 18px;border-radius:99px;white-space:nowrap}
+.intro{padding:18px 22px 20px;display:grid;gap:10px;align-content:center;width:100%;max-width:520px;margin:auto}
+h1{font:400 46px/1.05 'Do Hyeon',sans-serif;margin:0}
+.intro p{margin:0}.small{font-size:14px;opacity:.85}
+.big{background:var(--sun);color:#1b1b1b;font-weight:600;font-size:18px;border-radius:16px;padding:14px 22px}
+.ghost{border:2px solid #ffffff70;border-radius:16px;padding:11px 18px}
+.bar{height:8px;border-radius:9px;background:#ffffff35;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--sun)}
+#err{background:#fff;color:#8d1230;border-radius:12px;padding:12px 14px}
+@media(min-width:800px){#home{grid-template:1fr/1fr 1fr}}
+
+#cam{height:100dvh;background:#000;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center}
+#view{position:relative;overflow:hidden;aspect-ratio:3/4;max-width:100%;max-height:100%;height:100%;width:auto;align-self:center;background:#111}
+@supports(width:1cqw){#cam{container-type:size}#view{height:auto;width:min(100cqw,(100cqh - 214px)*.75)}}
+#view video,#view img,#over{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#view img{object-fit:cover}
+.mirror video,.mirror #over{transform:scaleX(-1)}
+#tip{position:absolute;bottom:14px;left:12px;right:12px;margin:auto;width:fit-content;max-width:calc(100% - 24px);background:#111c;padding:10px 18px;border-radius:18px;font-size:19px;font-weight:600;line-height:1.35;text-align:center;text-wrap:balance;backdrop-filter:blur(8px)}
+#tip b{display:block;font-size:13px;font-weight:600;color:var(--sun)}#tip b:empty{display:none}
+#tip.her{background:var(--pink);color:#2a0710}#tip.her b{color:#2a0710}
+#tip.ready{background:var(--sun);color:#1b1b1b}
+#arrow{position:absolute;inset:auto 0 88px;display:grid;place-items:center;pointer-events:none}
+#arrow svg{width:92px;height:92px;fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 6px #0009);animation:nudge 1s ease-in-out infinite alternate}
+@keyframes nudge{to{transform:translate(calc(var(--x,0)*14px),calc(var(--y,0)*14px))}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}#flash.on{opacity:.85;transition:none}
+#ctl{width:100%;max-width:520px;padding:8px 12px 12px;display:grid;gap:6px}
+.row{display:flex;justify-content:center;gap:8px;align-items:center}
+.main{justify-content:space-around}
+.chips button{padding:0 14px;border-radius:99px;font-size:14px;color:#ccc;white-space:nowrap}
+.chips [aria-pressed=true]{background:#fff;color:#111;font-weight:600}
+.round{width:52px;height:52px;border-radius:50%;background:#2a2a2a;font-weight:600}.round svg{width:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#shutter{position:relative;width:84px;height:84px;border-radius:50%;padding:0}
+#shutter svg{position:absolute;inset:0;rotate:-90deg}#shutter circle{fill:none;stroke-width:6}#shutter .t{stroke:#444}#shutter .p{stroke:var(--sun);stroke-dasharray:0 100;transition:stroke-dasharray .2s}
+#score{position:absolute;inset:11px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;font:400 26px 'Do Hyeon',sans-serif}
+#shutter:active #score{scale:.93}#shutter:disabled{opacity:.4}
+#result{position:fixed;inset:0;background:#000;z-index:5;padding:14px;display:grid;grid-template-rows:minmax(0,1fr) auto auto auto auto;gap:10px;justify-items:center}
+#best{max-width:100%;height:100%;object-fit:contain;border-radius:10px;-webkit-touch-callout:default}
+#why{margin:0;text-align:center}#thumbs{display:flex;gap:8px}
+#thumbs button{padding:0;border-radius:9px;border:3px solid transparent;overflow:hidden;line-height:0}#thumbs img{width:50px;aspect-ratio:3/4;object-fit:cover}#thumbs [aria-pressed=true]{border-color:var(--sun)}
+#saveMsg{margin:0;min-height:1.5em;text-align:center}
+@media(prefers-reduced-motion:reduce){#arrow svg{animation:none}#flash{transition:none}}
+#more{margin:0;padding:0 8px;list-style:none;display:grid;gap:2px;font-size:15px;color:#ddd;text-align:center}
+#next{background:var(--sun);color:#1b1b1b!important;font-weight:600}
+.photo .main{display:flex}.photo #shutter{pointer-events:none}.photo .round,.photo #auto,.photo #classic,.video .round,.video #auto{display:none}
+</style>
+</head><body>
+<main id="home">
+  <div class="art" aria-hidden="true">
+    <svg viewBox="-305 0 1000 400" preserveAspectRatio="xMidYMid slice">
+      <rect x="-305" width="1000" height="400" fill="#8fc3ff"/><circle cx="306" cy="84" r="38" fill="#ffd93b"/>
+      <path d="M-305 250q160 40 305 12 70-34 150-14t240-22q160-30 305 10v164H-305z" fill="#2f66e8"/><path d="M-305 322q160-20 305-4 120-26 390-4 150 16 305-6v92H-305z" fill="#f6dfb8"/>
+      <g><path d="M171 140q-6-46 28-46t30 46q4 40-2 58h-54q-6-24-2-58z" fill="#4a2a22"/>
+      <path d="M190 160h18v26h-18z" fill="#f0b795"/><ellipse cx="199" cy="138" rx="19" ry="24" fill="#f7c8a8"/>
+      <path d="M179 134q6-24 22-24t19 24q-14-4-20-14-6 12-21 14z" fill="#4a2a22"/>
+      <path d="M192 149q7 6 14 0" fill="none" stroke="#b5473f" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M176 182q23-10 46 0l-4 46 26 84q-45 14-90 0l26-84z" fill="#ff6f91"/>
+      <path d="M177 186q-20 26-10 52M221 186q24 14 12-42" fill="none" stroke="#f7c8a8" stroke-width="9" stroke-linecap="round"/>
+      <path d="M190 316v48M209 316v48" stroke="#f7c8a8" stroke-width="10" stroke-linecap="round"/><path d="M181 368h14M205 368h14" stroke="#fff" stroke-width="9" stroke-linecap="round"/></g>
+      <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M92 84V60h24M298 60h-24M92 356v24h24M308 356v24h-24"/></g>
+      <ellipse cx="199" cy="136" rx="34" ry="42" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 8"/>
+    </svg>
+    <p class="demo">지금이에요. 그대로 있어요</p>
+  </div>
+  <div class="intro">
+    <h1>남친사진기</h1>
+    <p>빛, 거리, 구도, 포즈를 보고 가장 먼저 바꿀 것 하나를 알려 드려요. 영상에서는 잘 나온 순간도 골라 드려요.</p>
+    <button id="pick" class="big">사진 올리기</button>
+    <button id="pickV" class="big">영상 올리기</button>
+    <button id="start" class="ghost">실시간 카메라 켜기</button>
+    <div id="load" hidden><div class="bar"><i id="bar"></i></div><span id="loadText">준비하는 중</span></div>
+    <p id="err" role="alert" hidden></p>
+    <p class="small">분석은 폰 안에서만 해요. 사진과 영상은 서버로 보내지 않아요.</p>
+  </div>
+</main>
+
+<main id="cam" hidden>
+  <div id="view">
+    <video id="video" playsinline muted autoplay></video><img id="still" alt="고른 사진" hidden>
+    <canvas id="over"></canvas>
+    <div id="tip" aria-live="polite"><b id="who"></b><span id="tipText">여자친구를 화면에 담아 주세요</span></div>
+    <div id="arrow" aria-hidden="true"></div><div id="flash"></div>
+  </div>
+  <div id="ctl">
+    <div class="row chips" id="shots" role="group" aria-label="어떤 사진"></div>
+    <div class="row main">
+      <button id="zoom" class="round" aria-label="배율">1x</button>
+      <button id="shutter" aria-label="찍기"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="46"/><circle class="p" id="ring" cx="50" cy="50" r="46" pathLength="100"/></svg><i id="score">0</i></button>
+      <button id="flip" class="round" aria-label="앞뒤 카메라 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 2M20 13a8 8 0 0 1-14 4l-2-2M20 4v5h-5M4 20v-5h5"/></svg></button>
+    </div>
+    <ul id="more" hidden></ul>
+    <div class="row chips">
+      <button id="next" hidden></button><button id="auto" aria-pressed="true">맞으면 자동 촬영</button><button id="classic" aria-pressed="true">옛 아이폰 색감</button><button id="exit">나가기</button>
+    </div>
+  </div>
+</main>
+
+<section id="result" hidden aria-label="찍은 사진">
+  <img id="best" alt="찍은 사진"><p id="why"></p><div id="thumbs"></div>
+  <div class="row"><button id="again" class="ghost">다시 찍기</button><button id="save" class="big">저장</button></div>
+  <p id="saveMsg" class="small" role="status"></p>
+</section>
+<input id="file" type="file" accept="image/*" hidden><input id="fileV" type="file" accept="video/*" hidden>
+<script type="module">
+/* ===== engine.js ===== */
+const { ASPECT, band, SHOTS, measureBody, pickShot, faceDistance, analyze, rankBurst, gammaFor } = (() => {
+// 촬영 가이드 엔진. 화면이나 카메라에 의존하지 않는 순수 계산만 둔다.
+// 좌표는 모두 3:4 세로 사진 기준 0~1 (x: 왼→오, y: 위→아래). 폭:높이 = 3:4.
+// 네이티브 앱으로 옮길 때 이 파일의 규칙과 숫자를 그대로 옮기면 된다.
+
+const ASPECT = 3 / 4;
+const L = { nose: 0, lEar: 7, rEar: 8, lSh: 11, rSh: 12, lHip: 23, rHip: 24, lKnee: 25, rKnee: 26, lAnk: 27, rAnk: 28, lHeel: 29, rHeel: 30, lToe: 31, rToe: 32 };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+// 세로 길이 단위로 잰 거리 (x는 화면비로 환산)
+const dist = (a, b) => Math.hypot((a.x - b.x) * ASPECT, a.y - b.y);
+// 범위 [lo,hi] 안이면 1, 벗어나면 soft만큼에 걸쳐 0까지
+const band = (v, lo, hi, soft) => v < lo ? clamp(1 - (lo - v) / soft) : v > hi ? clamp(1 - (v - hi) / soft) : 1;
+
+const SHOTS = {
+  full: { name: '전신', eyeY: null, size: 0.68 },
+  half: { name: '반신', eyeY: 0.29, size: 0.36 },
+  face: { name: '얼굴', eyeY: 0.40, size: 0.32 },
+};
+
+/** 랜드마크 → 몸의 치수. face는 없어도 된다(멀거나 뒤돌았을 때). */
+function measureBody(pose, face) {
+  if (!pose) return null;
+  const p = pose, vis = (i) => p[i].visibility ?? 1;
+  const sh = mid(p[L.lSh], p[L.rSh]), hip = mid(p[L.lHip], p[L.rHip]);
+  const knee = mid(p[L.lKnee], p[L.rKnee]), ank = mid(p[L.lAnk], p[L.rAnk]);
+  const torso = dist(sh, hip);
+  const eye = face ? face.eye : mid(p[2], p[5]);
+  // 정수리: 얼굴 점이 있으면 턱~이마 길이로, 없으면 몸통 비율로 추정
+  const headTop = face ? face.top.y - 0.22 * (face.chin.y - face.top.y) : eye.y - 0.27 * torso;
+  const feet = Math.max(p[L.lHeel].y, p[L.rHeel].y, p[L.lToe].y, p[L.rToe].y);
+  const inside = (i, m = 0.985) => p[i].y < m && vis(i) > 0.5;
+  const sitting = Math.abs(knee.y - hip.y) < 0.45 * torso;
+  return {
+    sh, hip, knee, ank, eye, torso, headTop, feet, sitting,
+    height: feet - headTop,
+    x: face ? (eye.x * 0.6 + sh.x * 0.4) : (p[L.nose].x * 0.5 + sh.x * 0.5),
+    legRatio: (feet - hip.y) / Math.max(0.01, feet - headTop),
+    ankleIn: (inside(L.lAnk) || inside(L.rAnk)),
+    kneeIn: (inside(L.lKnee, 0.97) || inside(L.rKnee, 0.97)),
+    hipIn: hip.y < 0.97 && (vis(L.lHip) > 0.5 || vis(L.rHip) > 0.5),
+    // 어깨가 카메라를 정면으로 볼수록 1에 가깝다
+    square: clamp(Math.abs(p[L.lSh].x - p[L.rSh].x) * ASPECT / Math.max(0.01, torso) / 0.72),
+    shoulderTilt: Math.atan2(p[L.lSh].y - p[L.rSh].y, Math.abs(p[L.lSh].x - p[L.rSh].x) * ASPECT) * 180 / Math.PI,
+  };
+}
+
+function pickShot(b) {
+  if (b.ankleIn || b.kneeIn) return 'full';
+  if (b.hipIn) return 'half';
+  return 'face';
+}
+
+/** 두 눈동자 거리(평균 약 63mm)로 카메라~얼굴 거리(m)를 어림한다. fovV: 현재 줌에서의 세로 화각(도) */
+function faceDistance(ipd, yawDeg, fovV) {
+  const real = 0.063 * Math.max(0.5, Math.cos(yawDeg * Math.PI / 180));
+  return real / (ipd * 2 * Math.tan(fovV * Math.PI / 360));
+}
+
+/**
+ * 검사 목록. 앞에 있을수록 먼저 안내한다 (자리 → 거리 → 구도 → 폰 각도 → 포즈).
+ * in: {pose, face, light, tilt:{pitch,roll}|null, fovV, shot:'auto'|..., flip}
+ * who: 'me' = 찍는 사람이 움직임, 'her' = 그대로 읽어 주면 되는 말
+ */
+function analyze(s) {
+  if (!s.pose) return { person: false, score: 0, checks: [], shot: null, tip: { id: 'none', who: 'me', text: '여자친구를 화면에 담아 주세요', arrow: null } };
+  const b = measureBody(s.pose, s.face);
+  const shot = s.shot && s.shot !== 'auto' ? s.shot : pickShot(b);
+  const f = s.face, li = s.light, t = s.tilt, c = [];
+  const LEFT = s.flip ? '오른쪽' : '왼쪽', RIGHT = s.flip ? '왼쪽' : '오른쪽';
+  const add = (id, weight, ok, who, text, arrow = null) => c.push({ id, weight, ok: clamp(ok), who, text, arrow });
+
+  // 1. 빛: 자리를 옮겨야 하는 문제라 가장 먼저
+  if (li) {
+    const back = li.bg / Math.max(1, li.face);
+    if (li.face < 55 && back < 1.6) add('dark', 16, clamp((li.face - 20) / 60), 'me', '너무 어두워요. 밝은 곳으로 옮겨요');
+    else add('backlit', 16, band(back, 0, 1.55, 1.1), 'me', '역광이에요. 서로 자리를 바꿔서 서요', 'swap');
+    add('harsh', 10, band(li.blown, 0, 0.06, 0.2), 'me', '햇빛이 너무 세요. 그늘로 옮겨요');
+    const lr = (li.left - li.right) / Math.max(1, (li.left + li.right) / 2);
+    add('side', 8, band(Math.abs(lr), 0, 0.38, 0.5), 'her',
+      '밝은 쪽으로 얼굴을 살짝 돌려 봐', lr > 0 ? 'turnL' : 'turnR');
+    add('socket', 5, band(li.socket, 0.62, 9, 0.3), 'her', '턱을 살짝 들고 하늘 쪽 빛을 받아 봐', 'chinUp');
+  }
+
+  // 2. 크기와 거리
+  const T = SHOTS[shot], target = { shot };
+  let size, lo, hi;
+  if (shot === 'full') { size = b.height; [lo, hi] = b.sitting ? [0.42, 0.74] : [0.58, 0.78]; }
+  else if (shot === 'half') { size = b.torso; [lo, hi] = [0.30, 0.43]; }
+  else { size = f ? f.chin.y - f.top.y : b.torso * 0.5; [lo, hi] = [0.26, 0.39]; }
+  const near = f ? faceDistance(f.ipd, f.yaw, s.fovV) : null;
+  if (near && !s.still) // 이미 찍힌 사진은 어떤 렌즈인지 몰라서 거리를 따지지 않는다
+    add('distort', 12, band(near, shot === 'face' ? 0.85 : 0.75, 99, 0.45), 'me', '너무 가까워서 얼굴이 휘어요. 한 걸음 물러나서 2배로 당겨요', 'back');
+  add('size', 14, band(size, lo, hi, size < lo ? lo * 0.6 : hi * 0.6), 'me',
+    size > hi ? '한 걸음 뒤로 가요' : (shot === 'face' ? '2배로 당기거나 조금 다가가요' : '한 걸음 다가가요'), size > hi ? 'back' : 'closer');
+
+  // 3. 위치
+  const lead = f && Math.abs(f.yaw) > 20 ? -Math.sign(f.yaw) * 0.07 : 0; // 바라보는 쪽을 비워 둔다
+  target.x = 0.5 + lead;
+  const dx = b.x - target.x;
+  let dy; // 양수: 인물이 목표보다 아래
+  if (shot === 'full') { target.feet = 0.93; dy = b.feet - target.feet; }
+  else { target.eye = T.eyeY; dy = b.eye.y - T.eyeY; }
+  const tol = shot === 'full' ? 0.05 : 0.065;
+  const cut = shot === 'full' && b.feet > 0.985;
+  add('vertical', 14, cut ? 0.2 : band(dy, -tol, tol, 0.2), 'me',
+    cut ? '발이 잘렸어요. 폰을 아래로 내려요' : dy > 0 ? '폰을 아래로 내려요' : '폰을 위로 올려요', dy > 0 || cut ? 'down' : 'up');
+  add('horizontal', 9, band(Math.abs(dx), 0, 0.07, 0.25), 'me',
+    `폰을 ${dx > 0 ? RIGHT : LEFT}으로 돌려요`, dx > 0 ? 'right' : 'left');
+
+  // 4. 폰 각도. pitch>0 = 내려다봄
+  if (t) {
+    if (Math.abs(t.roll) < 35) add('roll', 6, band(Math.abs(t.roll), 0, 2.5, 8), 'me',
+      `폰이 기울었어요. ${t.roll > 0 ? '시계' : '반시계'} 방향으로 살짝`, t.roll > 0 ? 'cw' : 'ccw');
+    if (shot === 'full') add('pitch', 10, band(t.pitch, -9, 5, 18), 'me',
+      t.pitch > 0 ? '폰을 배꼽 높이로 낮추고 똑바로 세워요. 다리가 길어져요' : '폰을 덜 눕혀요. 똑바로 세워요', t.pitch > 0 ? 'low' : 'up');
+    else add('pitch', 7, band(t.pitch, -4, 18, 16), 'me',
+      t.pitch < 0 ? '폰을 눈높이까지 올려요' : '너무 내려다봐요. 눈높이로 낮춰요', t.pitch < 0 ? 'high' : 'low');
+  } else if (shot === 'full' && !b.sitting) {
+    add('pitch', 10, band(b.legRatio, 0.49, 1, 0.08), 'me', '폰을 배꼽 높이로 낮춰요. 다리가 길어져요', 'low');
+  }
+
+  // 5. 포즈: 여자친구에게 그대로 읽어 줄 말
+  if (f) {
+    if (shot !== 'face') add('square', 4, band(b.square, 0, 0.86, 0.5), 'her', '몸만 살짝 옆으로 틀어 봐', 'turn');
+    add('chin', 5, band(f.pitch, -14, 9, 14), 'her', f.pitch > 0 ? '턱을 살짝 당겨 봐' : '고개를 살짝 들어 봐', f.pitch > 0 ? 'chinDown' : 'chinUp');
+    if (shot === 'face') add('head', 3, band(Math.abs(f.roll), 0, 14, 14), 'her', '고개를 조금만 세워 봐');
+    add('blink', 3, 1 - clamp((f.blink - 0.45) / 0.3), 'her', '눈 크게 뜨고, 하나 둘 셋');
+  } else add('noface', 6, 0.5, 'her', '얼굴을 카메라 쪽으로 살짝 돌려 봐');
+
+  const total = c.reduce((a, k) => a + k.weight, 0);
+  // 큰 문제 하나가 평균에 묻히지 않게, 가장 나쁜 항목(가벼운 포즈 항목 제외)으로 점수를 깎는다
+  const worst = Math.min(1, ...c.filter((k) => k.weight >= 8).map((k) => k.ok));
+  const score = Math.round(100 * c.reduce((a, k) => a + k.weight * k.ok, 0) / total * (0.55 + 0.45 * worst));
+  const bad = c.find((k) => k.ok < 0.72);
+  return {
+    person: true, shot, body: b, target, distance: near, score, checks: c, ready: !bad && score >= 80,
+    tip: bad || { id: 'ready', who: 'me', text: '지금이에요. 그대로 있어요', arrow: null },
+  };
+}
+
+/** 연사한 사진 중 고르기. 눈 뜬 정도가 우선, 그다음 선명도와 표정. */
+function rankBurst(shots) {
+  const maxSharp = Math.max(1e-6, ...shots.map((s) => s.sharp));
+  return shots.map((s, i) => {
+    const open = s.blink == null ? 0.5 : 1 - clamp((s.blink - 0.25) / 0.35);
+    return { i, value: open * 0.5 + (s.sharp / maxSharp) * 0.32 + clamp((s.smile ?? 0) / 0.5) * 0.18 };
+  }).sort((a, b) => b.value - a.value);
+}
+
+/** 얼굴 밝기를 보고 사진 전체에 줄 감마를 정한다. 과하지 않게 0.72~1.12 */
+function gammaFor(faceLuma) {
+  if (!faceLuma) return 1;
+  const want = clamp(faceLuma, 118, 178) / 255, have = clamp(faceLuma, 12, 243) / 255;
+  return clamp(Math.log(want) / Math.log(have), 0.72, 1.12);
+}
+
+return { ASPECT, band, SHOTS, measureBody, pickShot, faceDistance, analyze, rankBurst, gammaFor };
+})();
+/* ===== vision.js ===== */
+const V = (() => {
+// 카메라 화면에서 몸·얼굴·빛을 읽는다. 모든 계산은 폰 안에서 끝나고 사진은 어디로도 보내지 않는다.
+const CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0', MODELS = 'https://storage.googleapis.com/mediapipe-models';
+let poseNet, faceNet, lastTs = 0;
+
+async function load(path, onBytes) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path} ${r.status}`);
+  const parts = [], rd = r.body.getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); onBytes(value.length); }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+
+const TOTAL = 5777746 + 3758596;
+async function init(onProgress) {
+  let got = 0; const tick = (n) => { got += n; onProgress(Math.min(1, got / TOTAL)); };
+  const { PoseLandmarker, FaceLandmarker } = await import(`${CDN}/vision_bundle.mjs`);
+  const [poseBuf, faceBuf] = await Promise.all([load(`${MODELS}/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task`, tick), load(`${MODELS}/face_landmarker/face_landmarker/float16/1/face_landmarker.task`, tick)]);
+  const wasm = { wasmLoaderPath: `${CDN}/wasm/vision_wasm_internal.js`, wasmBinaryPath: `${CDN}/wasm/vision_wasm_internal.wasm` };
+  const make = async (delegate) => {
+    // 모델 버퍼는 한 번 쓰면 비워질 수 있어 매번 복사해서 넘긴다
+    const p = await PoseLandmarker.createFromOptions(wasm, { baseOptions: { modelAssetBuffer: poseBuf.slice(), delegate }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.55, minTrackingConfidence: 0.55 });
+    const f = await FaceLandmarker.createFromOptions(wasm, { baseOptions: { modelAssetBuffer: faceBuf.slice(), delegate }, runningMode: 'IMAGE', numFaces: 1, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
+    return [p, f];
+  };
+  try { [poseNet, faceNet] = await make('GPU'); } catch (e) { console.warn('GPU 사용 불가, CPU로 전환', e); [poseNet, faceNet] = await make('CPU'); }
+}
+
+const faceCv = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+const faceCx = faceCv.getContext('2d', { willReadFrequently: true });
+
+function readPose(canvas) {
+  const ts = Math.max(lastTs + 1, Math.round(performance.now())); lastTs = ts;
+  const r = poseNet.detectForVideo(canvas, ts);
+  return r.landmarks[0] || null;
+}
+
+/** 자세에서 얼굴 자리를 찾아 그 부분만 확대해서 읽는다. 전신처럼 얼굴이 작을 때도 잡히게 하려는 것. */
+function readFace(canvas, pose) {
+  const W = canvas.width, H = canvas.height;
+  let box = { x: 0, y: 0, s: Math.max(W, H) };
+  if (pose) {
+    const xs = pose.slice(0, 11).map((p) => p.x * W), ys = pose.slice(0, 11).map((p) => p.y * H);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const shW = Math.hypot((pose[11].x - pose[12].x) * W, (pose[11].y - pose[12].y) * H);
+    const torso = Math.hypot(((pose[11].x + pose[12].x) - (pose[23].x + pose[24].x)) / 2 * W, ((pose[11].y + pose[12].y) - (pose[23].y + pose[24].y)) / 2 * H);
+    const s = Math.max(24, 2.6 * (Math.max(...xs) - Math.min(...xs)), 1.05 * shW, 0.85 * torso);
+    box = { x: cx - s / 2, y: cy - s / 2, s };
+  }
+  faceCx.fillStyle = '#777'; faceCx.fillRect(0, 0, 256, 256);
+  faceCx.drawImage(canvas, box.x, box.y, box.s, box.s, 0, 0, 256, 256);
+  const r = faceNet.detect(faceCv), q = r.faceLandmarks[0];
+  if (!q) return null;
+  const P = (i) => ({ x: (box.x + q[i].x * box.s) / W, y: (box.y + q[i].y * box.s) / H });
+  const m = r.facialTransformationMatrixes[0]?.data, deg = 180 / Math.PI;
+  const bs = Object.fromEntries((r.faceBlendshapes[0]?.categories || []).map((c) => [c.categoryName, c.score]));
+  const irisL = P(468), irisR = P(473);
+  return {
+    eye: { x: (irisL.x + irisR.x) / 2, y: (irisL.y + irisR.y) / 2 },
+    top: P(10), chin: P(152),
+    ipd: Math.hypot((irisL.x - irisR.x) * W, (irisL.y - irisR.y) * H) / H,
+    // 얼굴이 향하는 방향: yaw>0 화면 오른쪽, pitch>0 위쪽
+    yaw: m ? Math.atan2(m[8], m[10]) * deg : 0,
+    pitch: m ? Math.asin(Math.max(-1, Math.min(1, m[9]))) * deg : 0,
+    roll: Math.atan2((irisR.y - irisL.y) * H, (irisR.x - irisL.x) * W) * deg,
+    blink: Math.max(bs.eyeBlinkLeft ?? 0, bs.eyeBlinkRight ?? 0),
+    smile: ((bs.mouthSmileLeft ?? 0) + (bs.mouthSmileRight ?? 0)) / 2,
+    pts: q.map((v) => ({ x: v.x * 256, y: v.y * 256 })), // 빛·선명도 계산용 (얼굴 캔버스 좌표)
+  };
+}
+
+const luma = (d, i) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+
+/** readFace 직후에 부른다. 얼굴 좌우·눈두덩·날아간 부분과 배경 밝기를 잰다. */
+function readLight(canvas, pose, face) {
+  if (!face) return null;
+  const d = faceCx.getImageData(0, 0, 256, 256).data, p = face.pts;
+  const fh = Math.hypot(p[10].x - p[152].x, p[10].y - p[152].y), r = Math.max(2, Math.round(fh * 0.06));
+  let blown = 0, n = 0;
+  const patch = (i) => {
+    let s = 0, k = 0;
+    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
+      const X = Math.round(p[i].x + x), Y = Math.round(p[i].y + y);
+      if (X < 0 || Y < 0 || X > 255 || Y > 255) continue;
+      const v = luma(d, (Y * 256 + X) * 4); s += v; k++; n++; if (v > 248) blown++;
+    }
+    return k ? s / k : 0;
+  };
+  const A = patch(50), B = patch(280), fore = patch(151), under = (patch(230) + patch(450)) / 2;
+  const [left, right] = p[50].x < p[280].x ? [A, B] : [B, A];
+  // 배경: 사람 상자 바깥
+  const W = canvas.width, H = canvas.height, g = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  const xs = pose.map((q) => q.x), x0 = Math.min(...xs) - 0.06, x1 = Math.max(...xs) + 0.06, y0 = Math.min(...pose.map((q) => q.y)) - 0.08;
+  let bs = 0, bn = 0;
+  for (let y = 4; y < H; y += 10) for (let x = 4; x < W; x += 10)
+    if (x / W < x0 || x / W > x1 || y / H < y0) { bs += luma(g, (y * W + x) * 4); bn++; }
+  const faceL = (left + right + fore) / 3;
+  return { face: faceL, left, right, socket: under / Math.max(1, (left + right) / 2), blown: blown / Math.max(1, n), bg: bn > 40 ? bs / bn : faceL };
+}
+
+/** 얼굴 부분의 선명도 (라플라시안 분산) */
+function readSharp() {
+  const d = faceCx.getImageData(48, 48, 160, 160).data, g = new Float32Array(25600);
+  for (let i = 0; i < 25600; i++) g[i] = luma(d, i * 4);
+  let s = 0, s2 = 0, n = 0;
+  for (let y = 1; y < 159; y++) for (let x = 1; x < 159; x++) {
+    const i = y * 160 + x, v = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - 160] - g[i + 160]; s += v; s2 += v * v; n++;
+  }
+  return s2 / n - (s / n) ** 2;
+}
+
+return { init, readPose, readFace, readLight, readSharp };
+})();
+/* ===== finish.js ===== */
+const { finish } = (() => {
+// 저장할 때 한 번 입히는 마무리. 얼굴 밝기를 맞추고, 원하면 예전 아이폰 같은 색으로 바꾼다.
+// 피부를 뭉개거나 얼굴 모양을 바꾸지는 않는다.
+function finish(ctx, w, h, { gamma = 1, classic = true }) {
+  if (gamma === 1 && !classic) return;
+  const curve = (gain, lift) => Uint8ClampedArray.from({ length: 256 }, (_, i) => {
+    let v = (i / 255) ** gamma;
+    if (classic) {
+      v = v + 0.10 * (v - 0.5) * 4 * v * (1 - v);      // 가운데 톤에만 약한 대비
+      v = v > 0.8 ? 0.8 + (v - 0.8) * 0.93 : v;         // 하이라이트를 부드럽게
+      v = lift + v * (1 - lift);
+      v *= gain;
+    }
+    return v * 255 + 0.5;
+  });
+  const R = curve(1.025, 0.012), G = curve(1.0, 0.012), B = curve(0.955, 0.018);
+  const band = 512, sat = classic ? 0.94 : 1;
+  for (let y = 0; y < h; y += band) {
+    const im = ctx.getImageData(0, y, w, Math.min(band, h - y)), d = im.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = R[d[i]], g = G[d[i + 1]], b = B[d[i + 2]], l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      d[i] = l + (r - l) * sat; d[i + 1] = l + (g - l) * sat; d[i + 2] = l + (b - l) * sat;
+    }
+    ctx.putImageData(im, 0, y);
+  }
+}
+
+return { finish };
+})();
+/* ===== app.js ===== */
+
+const $ = (id) => document.getElementById(id);
+const video = $('video'), over = $('over'), ox = over.getContext('2d');
+const work = Object.assign(document.createElement('canvas'), { width: 480, height: 640 });
+const wx = work.getContext('2d', { willReadFrequently: true });
+const S = { stream: null, track: null, facing: 'environment', zoom: 1, hwZoom: false, shot: 'auto', autoShot: 'full', autoSince: 0, auto: true, armed: true, classic: true, running: false, busy: false, still: false, mode: 'camera', pan: { x: .5, y: .5 }, tilt: null, face: null, light: null, last: null, readySince: 0, tip: null, tipAt: 0, score: 0, smooth: null };
+
+/* ---------- 준비 ---------- */
+let booting;
+const boot = () => booting ||= (async () => {
+  $('load').hidden = false;
+  await V.init((r) => { $('bar').style.width = `${r * 100}%`; $('loadText').textContent = r < 1 ? `가이드 내려받는 중 ${Math.round(r * 100)}%` : '거의 다 됐어요'; });
+  $('load').hidden = true;
+})().catch((e) => { booting = null; $('load').hidden = true; throw e; });
+const fail = (m) => { $('err').textContent = m; $('err').hidden = false; };
+
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity; if (!a || a.y == null) return;
+  const s = Math.sign(a.y) || 1, g = Math.hypot(a.x, a.y, a.z) || 1; // iOS와 안드로이드는 부호가 반대라 세로로 든 상태를 기준으로 맞춘다
+  const roll = Math.atan2(a.x * s, Math.abs(a.y)) * 57.3, pitch = Math.asin(Math.max(-1, Math.min(1, a.z * s / g))) * 57.3;
+  S.tilt = S.tilt ? { roll: S.tilt.roll * .8 + roll * .2, pitch: S.tilt.pitch * .8 + pitch * .2 } : { roll, pitch };
+}
+
+async function openCamera() {
+  S.stream?.getTracks().forEach((t) => t.stop());
+  setMode('camera');
+  S.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: S.facing, width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30 } } });
+  S.track = S.stream.getVideoTracks()[0];
+  const cap = S.track.getCapabilities?.() || {};
+  S.hwZoom = !!(cap.zoom && cap.zoom.min <= 1 && cap.zoom.max >= 2);
+  S.zoom = 1; $('zoom').textContent = '1x'; video.style.scale = 1;
+  if (S.hwZoom) S.track.applyConstraints({ advanced: [{ zoom: 1 }] }).catch(() => {});
+  video.srcObject = S.stream; await video.play();
+  $('view').classList.toggle('mirror', S.facing === 'user');
+}
+
+$('start').onclick = async () => {
+  $('err').hidden = true; $('start').disabled = true;
+  // 아이폰은 누른 순간에만 동작 센서를 허락받을 수 있어 가장 먼저 묻는다
+  const motion = self.DeviceMotionEvent?.requestPermission ? DeviceMotionEvent.requestPermission().catch(() => 'denied') : Promise.resolve('granted');
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), { name: 'NotAllowedError' });
+    await openCamera();
+    if (await motion === 'granted') { removeEventListener('devicemotion', onMotion); addEventListener('devicemotion', onMotion); }
+    await boot();
+    show('cam'); S.running = true; S.armed = true; loop();
+  } catch (e) {
+    stopCamera();
+    console.warn(e);
+    fail(e.name === 'NotAllowedError' ? '카메라를 쓸 수 없어요. 사파리에서 열었는지, 카메라를 허용했는지 확인해 주세요. 사진과 영상 올리기는 그대로 쓸 수 있어요.'
+      : e.name === 'NotFoundError' ? '카메라를 찾지 못했어요. 폰에서 열어 주세요.' : '준비하다 멈췄어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+  } finally { $('start').disabled = false; }
+};
+function stopCamera() { S.running = false; S.stream?.getTracks().forEach((t) => t.stop()); S.stream = null; video.pause(); video.srcObject = null; if (video.src) { URL.revokeObjectURL(video.src); video.removeAttribute('src'); video.load(); } }
+function show(id) { $('home').hidden = id !== 'home'; $('cam').hidden = id !== 'cam'; }
+$('exit').onclick = () => { S.gen++; stopCamera(); show('home'); };
+function setMode(m) {
+  Object.assign(S, { mode: m, still: m === 'photo', pan: { x: .5, y: .5 }, tip: null, last: null, smooth: null, face: null, light: null, readySince: 0, score: 0, autoSince: 0 });
+  $('cam').className = m; $('still').hidden = m !== 'photo'; video.hidden = m === 'photo'; $('more').hidden = m !== 'photo';
+  $('next').hidden = m === 'camera'; $('next').textContent = m === 'photo' ? '다른 사진' : '잘 나온 순간 찾기';
+  if (m !== 'camera') { S.facing = 'environment'; S.zoom = 1; S.hwZoom = false; video.style.scale = 1; $('view').classList.remove('mirror'); }
+  video.style.objectPosition = $('still').style.objectPosition = '';
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.stream && S.track?.readyState === 'ended') openCamera().catch(() => $('exit').click()); });
+
+/* ---------- 화면 자르기: 미리보기·분석·저장이 모두 같은 3:4 영역을 쓴다 ---------- */
+function crop(src, w, h) {
+  const z = src === video && !S.hwZoom ? S.zoom : 1;
+  let cw = w, ch = w / ASPECT; if (ch > h) { ch = h; cw = h * ASPECT; }
+  cw /= z; ch /= z;
+  const put = (c, full, len) => Math.min(full - len, Math.max(0, c * full - len / 2));
+  return [put(S.pan.x, w, cw), put(S.pan.y, h, ch), cw, ch];
+}
+/** 올린 사진·영상이 3:4가 아니면(가로 사진, 9:16 영상) 사람이 있는 쪽을 잘라 쓴다 */
+function follow(src, w, h) {
+  if (Math.abs(w / h - ASPECT) < .02) return;
+  const k = Math.min(480 / w, 640 / h), dw = w * k, dh = h * k, x = (480 - dw) / 2, y = (640 - dh) / 2;
+  wx.fillStyle = '#777'; wx.fillRect(0, 0, 480, 640); wx.drawImage(src, x, y, dw, dh);
+  const p = V.readPose(work); if (!p) return;
+  // 자르는 자리도 안내 규칙의 목표를 따른다: 전신은 발을 아래쪽에, 그 외에는 눈을 위쪽 3분의 1에. 정수리는 자르지 않는다
+  const b = measureBody(p), full = pickShot(b) === 'full', py = (v) => (v * 640 - y) / dh, len = crop(src, w, h)[3] / h;
+  const top = Math.min(full ? py(b.feet) - .93 * len : py(b.eye.y) - SHOTS.half.eyeY * len, py(b.headTop) - .03 * len);
+  S.pan = { x: (b.x * 480 - x) / dw, y: top + len / 2 };
+  const [cx, cy, cw, ch] = crop(src, w, h), pc = (o, f, l) => f - l < 1 ? '50%' : `${o / (f - l) * 100}%`;
+  src.style.objectPosition = `${pc(cx, w, cw)} ${pc(cy, h, ch)}`;
+}
+function fovV() { // 아이폰 기본 렌즈(26mm 상당)의 긴 변 화각 약 65도에서 자른 만큼 줄인다
+  const w = video.videoWidth || 3, h = video.videoHeight || 4, [, , , ch] = crop(video, w, h);
+  const half = Math.tan(65 * Math.PI / 360) * (ch / Math.max(w, h)) / (S.hwZoom ? S.zoom : 1);
+  return 2 * Math.atan(half) * 180 / Math.PI;
+}
+
+/* ---------- 분석 반복 ---------- */
+let tick = 0;
+const smoothPose = (p) => { // 떨림을 줄인다
+  if (!p) return (S.smooth = null);
+  const q = S.smooth; if (!q) return (S.smooth = p);
+  return (S.smooth = p.map((v, i) => ({ x: q[i].x * .5 + v.x * .5, y: q[i].y * .5 + v.y * .5, visibility: v.visibility })));
+};
+function loop() {
+  if (!S.running) return;
+  const t0 = performance.now();
+  if (video.readyState >= 2 && !S.busy && $('result').hidden) {
+    try {
+      if (S.mode === 'video' && tick % 12 === 0) { follow(video, video.videoWidth, video.videoHeight); S.smooth = null; }
+      wx.drawImage(video, ...crop(video, video.videoWidth, video.videoHeight), 0, 0, 480, 640);
+      const pose = smoothPose(V.readPose(work));
+      tick++;
+      if (!pose) S.face = S.light = null;
+      else if (tick % 2 === 0) { S.face = V.readFace(work, pose); S.light = V.readLight(work, pose, S.face); }
+      update(pose);
+    } catch (e) { console.warn(e); }
+  }
+  setTimeout(() => requestAnimationFrame(loop), Math.max(0, 60 - (performance.now() - t0)));
+}
+// 폰 기울기와 렌즈는 실시간 카메라일 때만 알 수 있다
+const lens = () => S.mode === 'camera' ? { tilt: S.tilt, fovV: fovV(), still: false } : { tilt: null, fovV: 65, still: true };
+function update(pose) {
+  const now = performance.now();
+  let r = analyze({ pose, face: S.face, light: S.light, ...lens(), shot: S.shot === 'auto' ? undefined : S.shot, flip: S.facing === 'user' });
+  if (r.person && S.shot === 'auto') { // 자동 선택이 앞뒤로 왔다 갔다 하지 않게 1초는 유지
+    if (r.shot === S.autoShot) S.autoSince = now;
+    else if (S.still || now - S.autoSince > 1000) { S.autoShot = r.shot; S.autoSince = now; }
+    if (r.shot !== S.autoShot) r = analyze({ pose, face: S.face, light: S.light, ...lens(), shot: S.autoShot, flip: S.facing === 'user' });
+  }
+  S.last = r;
+  // 문구는 고쳐졌거나 1.2초가 지났을 때만 바꾼다
+  const cur = S.tip && r.checks.find((c) => c.id === S.tip.id);
+  if (!S.tip || S.still || r.tip.id === S.tip.id || r.tip.id === 'none' || !cur || cur.ok >= 0.8 || now - S.tipAt > 1200) { if (S.tip?.id !== r.tip.id) S.tipAt = now; S.tip = r.tip; }
+  S.score = S.still ? r.score : Math.round(S.score * .6 + r.score * .4);
+  draw(r);
+  if (S.still) {
+    $('more').replaceChildren(...r.checks.filter((c) => c.ok < .72 && c.id !== r.tip.id).slice(0, 3).map((c) => Object.assign(document.createElement('li'), { textContent: c.who === 'her' ? `“${c.text}”` : c.text })));
+    return;
+  }
+  if (S.mode === 'camera' && r.ready) { S.readySince ||= now; if (S.auto && S.armed && now - S.readySince > 650) shoot(); } else S.readySince = 0;
+}
+
+/* ---------- 그리기 ---------- */
+const ARROW = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1], high: [0, -1], low: [0, 1], turnL: [-1, 0], turnR: [1, 0], chinUp: [0, -1], chinDown: [0, 1] };
+const ICON = { back: 'M30 20v20H10M70 20v20h20M30 80V60H10M70 80V60h20', closer: 'M10 30V10h20M90 30V10H70M10 70v20h20M90 70v20H70', swap: 'M15 35h65L62 17M85 65H20l18 18', cw: 'M20 60a32 32 0 1 1 12 18M84 26v20H64', ccw: 'M80 60a32 32 0 1 0-12 18M16 26v20h20', turn: 'M20 45q30 26 60 0M80 45l-4 20M80 45l-20-2' };
+let shownArrow;
+function setArrow(k) {
+  if (S.facing === 'user' && !S.still) k = { cw: 'ccw', ccw: 'cw' }[k] || k;
+  if (k === shownArrow) return; shownArrow = k;
+  if (!k) { $('arrow').innerHTML = ''; return; }
+  let [x, y] = ARROW[k] || [0, 0]; if (S.facing === 'user' && !S.still) x = -x;
+  const d = ARROW[k] ? 'M12 50h76M62 24l26 26-26 26' : ICON[k];
+  const rot = ARROW[k] ? Math.atan2(y, x) * 57.3 : 0;
+  $('arrow').innerHTML = `<svg viewBox="0 0 100 100" style="--x:${x};--y:${y}"><path transform="rotate(${rot} 50 50)" d="${d}"/></svg>`;
+}
+function draw(r) {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = over.width = over.clientWidth * dpr, h = over.height = over.clientHeight * dpr;
+  $('tip').className = r.person && S.tip.id === 'ready' ? 'ready' : S.tip.who === 'her' ? 'her' : '';
+  $('who').textContent = S.tip.who === 'her' ? '이렇게 말하세요' : '';
+  $('tipText').textContent = S.still && S.tip.id === 'ready' ? '잘 찍었어요. 고칠 데가 없어요' : S.tip.text;
+  setArrow(S.tip.arrow);
+  const sc = r.person ? S.score : 0; $('score').textContent = sc; $('ring').style.strokeDasharray = `${sc} 100`;
+  if (!r.person) return;
+  ox.lineWidth = 3 * dpr; ox.lineCap = 'round'; ox.shadowColor = '#0008'; ox.shadowBlur = 5 * dpr;
+  const f = S.face, b = r.body, hy = f ? f.chin.y - f.top.y : b.torso * .42; // 얼굴 길이
+  const good = r.checks.filter((c) => ['size', 'vertical', 'horizontal'].includes(c.id)).every((c) => c.ok >= .72);
+  // 목표 자리
+  if (!good) {
+    ox.strokeStyle = '#fff'; ox.setLineDash([9 * dpr, 9 * dpr]);
+    let ty = r.target.eye, th = hy;
+    if (r.shot === 'full') { const k = SHOTS.full.size / Math.max(.2, b.height); if (!b.sitting) th = hy * k; ty = r.target.feet - (b.feet - b.eye.y) * (b.sitting ? 1 : k); line(.22, r.target.feet, .78); }
+    else if (r.shot === 'half') th = hy * SHOTS.half.size / Math.max(.1, b.torso); else th = SHOTS.face.size;
+    oval(r.target.x, ty, th);
+    ox.setLineDash([]);
+  }
+  ox.strokeStyle = good ? '#ffd93b' : '#ff6f91'; oval(b.eye.x, b.eye.y, hy);
+  if (r.shot === 'full' && b.feet < 1) line(b.x - .16, b.feet, b.x + .16);
+  function oval(x, y, len) { ox.beginPath(); ox.ellipse(x * w, y * h, len * h * .56, len * h * .74, 0, 0, 7); ox.stroke(); }
+  function line(x0, y, x1) { ox.beginPath(); ox.moveTo(x0 * w, y * h); ox.lineTo(x1 * w, y * h); ox.stroke(); }
+}
+
+/* ---------- 촬영: 5장을 이어 찍고 가장 좋은 한 장을 고른다 ---------- */
+const N = 5, pool = Array.from({ length: N }, () => document.createElement('canvas'));
+let photos = [], picked = 0;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function shoot() {
+  if (S.mode === 'video') video.pause();
+  if (S.busy || !S.running) return;
+  S.busy = true; S.armed = false; S.readySince = 0; $('shutter').disabled = true;
+  try {
+    const box = crop(video, video.videoWidth, video.videoHeight), H = Math.round(Math.min(2560, box[3])), W = Math.round(H * ASPECT), pose = S.last?.person ? S.smooth : null, gBase = S.light?.face;
+    $('flash').classList.add('on'); setTimeout(() => $('flash').classList.remove('on'), 60);
+    for (const c of pool) { c.width = W; c.height = H; c.getContext('2d', { willReadFrequently: true }).drawImage(video, ...box, 0, 0, W, H); if (S.mode === 'video') await seek(Math.min(video.duration - .05, video.currentTime + .1)); else await wait(130); }
+    const info = pool.map((c) => { const f = pose && V.readFace(c, pose); return { blink: f?.blink, smile: f?.smile, sharp: f ? V.readSharp() : 1, luma: f ? V.readLight(c, pose, f).face : gBase }; });
+    const order = rankBurst(info);
+    clearPhotos();
+    const gamma = gammaFor(info[order[0].i].luma), mirror = S.facing === 'user';
+    for (const { i } of order) {
+      finish(pool[i].getContext('2d'), W, H, { gamma, classic: S.classic });
+      const blob = await new Promise((r) => pool[i].toBlob(r, 'image/jpeg', .93)); photos.push({ blob, url: URL.createObjectURL(blob), info: info[i] }); await wait(0);
+    }
+    pool.forEach((c) => { c.width = c.height = 1; }); // 아이폰 메모리를 돌려준다
+    const shut = info.filter((x) => x.blink > .45).length;
+    const why = pose ? `${N}장 중 ${shut && info[order[0].i].blink <= .45 ? '눈을 감지 않고 ' : ''}가장 선명하고 표정이 좋은 한 장이에요` : `${N}장을 찍었어요. 마음에 드는 걸 고르세요`;
+    photos.forEach((p) => { p.why = why; }); openResult();
+  } catch (e) { console.warn(e); S.armed = true; } finally { S.busy = false; $('shutter').disabled = false; }
+}
+const clearPhotos = () => { photos.forEach((p) => URL.revokeObjectURL(p.url)); photos = []; };
+function openResult() {
+  $('thumbs').replaceChildren(...photos.map((p, i) => { const b = document.createElement('button'), im = new Image(); im.src = p.url; im.alt = `${i + 1}번째 사진`; b.append(im); b.onclick = () => choose(i); return b; }));
+  $('again').textContent = S.mode === 'video' ? '영상으로' : '다시 찍기'; choose(0); $('saveMsg').textContent = ''; $('result').hidden = false;
+}
+function choose(i) { picked = i; $('why').textContent = photos[i].why; $('best').src = photos[i].url; [...$('thumbs').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); }
+$('shutter').onclick = () => { if (!S.still) shoot(); };
+$('again').onclick = () => { $('result').hidden = true; if (S.mode === 'video') video.play().catch(() => {}); setTimeout(() => { S.armed = true; }, 1500); };
+$('save').onclick = async () => {
+  const p = photos[picked], t = new Date(), z = (n) => String(n).padStart(2, '0');
+  const name = `namchin_${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}_${z(t.getHours())}${z(t.getMinutes())}${z(t.getSeconds())}.jpg`;
+  try {
+    { const file = new File([p.blob], name, { type: 'image/jpeg' }); if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }); else Object.assign(document.createElement('a'), { href: p.url, download: name }).click(); }
+    $('saveMsg').textContent = '저장했어요';
+  } catch (e) { $('saveMsg').textContent = e?.code === 'declined' || e?.name === 'AbortError' ? '' : '사진을 길게 눌러서 저장해 주세요'; }
+};
+
+/* ---------- 버튼 ---------- */
+const SH = [['auto', '자동'], ...Object.entries(SHOTS).map(([k, v]) => [k, v.name])];
+$('shots').replaceChildren(...SH.map(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.setAttribute('aria-pressed', k === S.shot); b.onclick = () => { S.shot = k; S.tip = null; [...$('shots').children].forEach((x) => x.setAttribute('aria-pressed', x === b)); if (S.still) readStill(); }; return b; }));
+const toggle = (id, key) => { $(id).onclick = () => { S[key] = !S[key]; $(id).setAttribute('aria-pressed', S[key]); }; };
+toggle('auto', 'auto'); toggle('classic', 'classic');
+$('zoom').onclick = () => { S.zoom = S.zoom === 1 ? 2 : 1; $('zoom').textContent = `${S.zoom}x`; if (S.hwZoom) S.track.applyConstraints({ advanced: [{ zoom: S.zoom }] }).catch(() => {}); else video.style.scale = S.zoom; };
+$('flip').onclick = async () => { S.facing = S.facing === 'user' ? 'environment' : 'user'; shownArrow = undefined; try { await openCamera(); } catch { S.facing = S.facing === 'user' ? 'environment' : 'user'; await openCamera().catch(() => $('exit').click()); } };
+
+/* ---------- 찍어 둔 사진 ---------- */
+$('pick').onclick = () => $('file').click();
+$('pickV').onclick = () => $('fileV').click();
+$('file').onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  $('err').hidden = true; $('pick').disabled = $('pickV').disabled = true;
+  try {
+    const im = $('still'); im.src = URL.createObjectURL(file); await im.decode(); await boot();
+    stopCamera(); setMode('photo'); show('cam'); readStill();
+  } catch (x) { console.warn(x); fail('이 사진을 열지 못했어요. 다른 사진을 골라 주세요.'); } finally { $('pick').disabled = $('pickV').disabled = false; }
+};
+function readStill() {
+  const im = $('still'); for (let i = 0; i < 3; i++) follow(im, im.naturalWidth, im.naturalHeight);
+  wx.drawImage(im, ...crop(im, im.naturalWidth, im.naturalHeight), 0, 0, 480, 640);
+  let pose; for (let i = 0; i < 4; i++) pose = V.readPose(work); // 추적이 자리를 잡게 몇 번 읽는다
+  S.smooth = pose; S.face = pose && V.readFace(work, pose); S.light = pose && V.readLight(work, pose, S.face); update(pose);
+}
+
+/* ---------- 영상 ---------- */
+S.gen = 0;
+$('fileV').onchange = async (e) => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  $('err').hidden = true; $('pick').disabled = $('pickV').disabled = true;
+  try {
+    stopCamera(); setMode('video');
+    video.loop = true; video.src = URL.createObjectURL(file);
+    // 아이폰은 누른 직후에 재생을 시작해 둬야 나중에 화면을 읽을 수 있다
+    const playing = video.play(); await new Promise((ok, no) => { if (video.readyState >= 2) ok(); video.onloadeddata = ok; video.onerror = no; setTimeout(no, 20000, { type: 'error' }); });
+    await playing.catch(() => {}); await boot();
+    show('cam'); video.play().catch(() => {}); S.gen++; S.running = true; loop();
+  } catch (x) { console.warn(x); stopCamera(); fail(video.error || x?.type === 'error' ? '이 영상을 열지 못했어요. 다른 영상을 골라 주세요.' : '준비하다 멈췄어요. 인터넷 연결을 확인하고 다시 골라 주세요.'); } finally { $('pick').disabled = $('pickV').disabled = false; }
+};
+const seek = (t) => new Promise((ok) => { const done = () => { clearTimeout(id); video.removeEventListener('seeked', done); requestAnimationFrame(() => ok()); }, id = setTimeout(done, 2500); video.addEventListener('seeked', done); video.currentTime = t; });
+/** 영상을 최대 48곳에서 읽어 점수를 매기고, 서로 떨어진 가장 좋은 5장면을 고른다 */
+async function findBest() {
+  if (S.busy) return; S.busy = true; const gen = S.gen; video.pause(); $('next').disabled = $('shutter').disabled = true;
+  try {
+    const D = video.duration, n = Math.max(6, Math.min(48, Math.ceil(D / .3))), found = [], w = video.videoWidth, h = video.videoHeight;
+    for (let i = 0; i < n; i++) {
+      $('next').textContent = `찾는 중 ${Math.round(i / n * 100)}%`;
+      const t = (i + .5) * D / n; await seek(t); if (gen !== S.gen) return;
+      follow(video, w, h); wx.drawImage(video, ...crop(video, w, h), 0, 0, 480, 640);
+      V.readPose(work); const pose = V.readPose(work); if (!pose) continue; // 두 번 읽어 앞 장면의 자취를 지운다
+      const face = V.readFace(work, pose), sharp = face ? V.readSharp() : 0, light = V.readLight(work, pose, face);
+      const r = analyze({ pose, face, light, ...lens(), shot: S.shot === 'auto' ? undefined : S.shot });
+      found.push({ t, score: r.score, tip: r.tip, blink: face?.blink, smile: face?.smile, sharp, luma: light?.face, pan: S.pan });
+    }
+    if (!found.length) { S.tip = null; $('tipText').textContent = '영상에서 사람을 찾지 못했어요'; await wait(1800); return; }
+    const q = new Map(rankBurst(found).map((o) => [found[o.i], o.value]));
+    found.sort((a, b) => (b.score / 100 + q.get(b)) - (a.score / 100 + q.get(a)));
+    const best = []; for (const f of found) if (best.length < N && best.every((b) => Math.abs(b.t - f.t) >= Math.min(.6, D / 12))) best.push(f);
+    clearPhotos();
+    const c = pool[0];
+    for (const f of best) {
+      await seek(f.t); if (gen !== S.gen) return; S.pan = f.pan;
+      const box = crop(video, w, h), H = Math.round(Math.min(2560, box[3])), W = Math.round(H * ASPECT); c.width = W; c.height = H;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(video, ...box, 0, 0, W, H); finish(g, W, H, { gamma: gammaFor(f.luma), classic: S.classic });
+      const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', .93));
+      photos.push({ blob, url: URL.createObjectURL(blob), why: `${Math.floor(f.t / 60)}분 ${(f.t % 60).toFixed(1)}초, ${f.score}점. ${f.tip.id === 'ready' ? '고칠 데가 없어요' : `다음엔: ${f.tip.text}`}` });
+    }
+    c.width = c.height = 1; openResult();
+  } catch (e) { console.warn(e); } finally { S.busy = false; S.smooth = null; $('next').disabled = $('shutter').disabled = false; if (S.mode === 'video') { $('next').textContent = '잘 나온 순간 찾기'; if ($('result').hidden && gen === S.gen) video.play().catch(() => {}); } }
+}
+$('next').onclick = () => S.mode === 'photo' ? $('file').click() : findBest();
+if (self.__test) self.__app = { S, V, analyze, shoot };
+</script>
+</body></html>
